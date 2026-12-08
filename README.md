@@ -53,6 +53,14 @@ import FirebladeECSMacros // Only where @Component or @FamilyTraits is used
 import FirebladeFSM       // Only where entity state machines are used
 ```
 
+The macros need swift-syntax, which SwiftPM builds from source where it has no prebuilt (Windows). To skip that, disable the default `macroImplementation` trait and load a prebuilt `FirebladeECSMacrosImpl` plugin in each target that uses the macros:
+
+```swift
+.package(url: "https://github.com/fireblade-engine/ecs.git", from: "2.0.0", traits: []),
+// In each target that uses the macros:
+swiftSettings: [.unsafeFlags(["-load-plugin-executable", "<path>/FirebladeECSMacrosImpl.exe#FirebladeECSMacrosImpl"])]
+```
+
 ---
 
 ## Quickstart

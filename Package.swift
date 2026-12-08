@@ -61,7 +61,12 @@ let package = Package(
                  targets: ["FirebladeECSMacros"])
     ],
     traits: [
-        .trait(name: "benchmarks", description: "Enable performance tests")
+        .trait(name: "benchmarks", description: "Enable performance tests"),
+        .trait(
+            name: "macroImplementation",
+            description: "Build the macro implementation for FirebladeECSMacros. Without it, clients load a prebuilt FirebladeECSMacrosImpl plugin (-load-plugin-executable) and their builds skip swift-syntax."
+        ),
+        .default(enabledTraits: ["macroImplementation"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0" ..< "700.0.0")
@@ -88,7 +93,10 @@ let package = Package(
                    .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
                ]),
         .target(name: "FirebladeECSMacros",
-                dependencies: ["FirebladeECS", "FirebladeECSMacrosImpl"],
+                dependencies: [
+                    "FirebladeECS",
+                    .target(name: "FirebladeECSMacrosImpl", condition: .when(traits: ["macroImplementation"]))
+                ],
                 swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .testTarget(name: "FirebladeECSMacrosTests",
                     dependencies: macroIntegrationTestDependencies,

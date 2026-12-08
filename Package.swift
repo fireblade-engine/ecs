@@ -44,6 +44,16 @@ let macroExpansionTestDependencies: [Target.Dependency] = [
     .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(platforms: macroHostPlatforms))
 ]
 
+/// Windows exports a module's Swift symbols from a DLL only when its own package builds it as a dynamic library. The
+/// Fireblade engine shares these modules between its DLL, the editor and game plugins, so on Windows `FirebladeECS` is
+/// one dynamic library with every runtime module: a separate library per module would link its own copy of the
+/// `FirebladeECS` module it depends on. Clients there depend on `FirebladeECS` alone.
+#if os(Windows)
+let ecsLibrary: Product = .library(name: "FirebladeECS", type: .dynamic, targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])
+#else
+let ecsLibrary: Product = .library(name: "FirebladeECS", targets: ["FirebladeECS"])
+#endif
+
 let package = Package(
     name: "FirebladeECS",
     platforms: [
@@ -53,8 +63,7 @@ let package = Package(
         .watchOS(.v10)
     ],
     products: [
-        .library(name: "FirebladeECS",
-                 targets: ["FirebladeECS"]),
+        ecsLibrary,
         .library(name: "FirebladeFSM",
                  targets: ["FirebladeFSM"]),
         .library(name: "FirebladeECSMacros",

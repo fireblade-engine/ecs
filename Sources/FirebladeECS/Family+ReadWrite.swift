@@ -93,18 +93,18 @@ extension Family {
                 let writePointers = (repeat Self.address(in: each writes, at: key))
                 var written = (repeat Self.load(each writePointers))
                 visited += 1
-                // the write back uses an immutable copy: a pack expansion over a `var` tuple is an l-value (crashes SILGen on 6.2)
-                func writeBack() {
-                    let final = written
-                    _ = (repeat Self.store(each final, to: each writePointers))
-                }
+                // The write back uses an immutable copy: a pack expansion over a `var` tuple is an l-value (crashes SILGen on 6.2).
+                // It is written out twice rather than in a local function: an optimized build fails SIL verification on a local
+                // function capturing the packs (Swift 6.4.3 for Windows, an Asserts toolchain).
                 do {
                     try body(&written, repeat each readValues)
                 } catch {
-                    writeBack()
+                    let final = written
+                    _ = (repeat Self.store(each final, to: each writePointers))
                     throw error
                 }
-                writeBack()
+                let final = written
+                _ = (repeat Self.store(each final, to: each writePointers))
             }
         }
     }
@@ -140,18 +140,18 @@ extension Family {
                 let writePointers = (repeat Self.address(of: each writeBases, at: row))
                 var written = (repeat Self.load(each writePointers))
                 visited += 1
-                // the write back uses an immutable copy: a pack expansion over a `var` tuple is an l-value (crashes SILGen on 6.2)
-                func writeBack() {
-                    let final = written
-                    _ = (repeat Self.store(each final, to: each writePointers))
-                }
+                // The write back uses an immutable copy: a pack expansion over a `var` tuple is an l-value (crashes SILGen on 6.2).
+                // It is written out twice rather than in a local function: an optimized build fails SIL verification on a local
+                // function capturing the packs (Swift 6.4.3 for Windows, an Asserts toolchain).
                 do {
                     try body(&written, repeat each readValues)
                 } catch {
-                    writeBack()
+                    let final = written
+                    _ = (repeat Self.store(each final, to: each writePointers))
                     throw error
                 }
-                writeBack()
+                let final = written
+                _ = (repeat Self.store(each final, to: each writePointers))
             }
         }
     }

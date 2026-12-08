@@ -41,6 +41,8 @@ jobs:
           # args: swift test -c release --parallel -Xswiftc -warnings-as-errors
 
       # The action builds and tests in debug only. The Windows toolchains are Asserts builds, which verify the optimized SIL
-      # too, so a release build catches compiler failures that release toolchains on other platforms do not report.
+      # too, so a release build catches compiler failures that release toolchains on other platforms do not report. It
+      # builds the library products only (FirebladeFSM builds FirebladeECS too): the whole package would build swift-syntax
+      # from source with optimization, which takes far longer on Windows runners.
       - name: Build release
-        run: swift build -c release -Xswiftc -warnings-as-errors
+        run: swift build -c release --product FirebladeFSM -Xswiftc -warnings-as-errors

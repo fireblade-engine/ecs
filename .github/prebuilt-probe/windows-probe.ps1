@@ -71,11 +71,22 @@ $url = "file:///" + ($P -replace '\\','/') + "/mirror"
 $flags = @("--cache-path", "$P\cache", "--experimental-prebuilts-download-url", $url, "--experimental-prebuilts-root-cert", "$P\certs\root.cer")
 swift package resolve @flags
 Get-ChildItem .build\prebuilts\swift-syntax\604.0.0 | Select-Object Name                 # REPORT (expect .json, .zip, extracted dir)
-Measure-Command { swift build -v @flags *> build.log } | Select-Object TotalSeconds          # REPORT
-(Select-String -Path build.log -Pattern "-module-name (Swift\w+)" -AllMatches).Matches | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique  # REPORT (expect nothing)
-Select-String -Path build.log -Pattern "error" | Select-Object -First 10                   # REPORT
-swift run @flags App                                                                      # REPORT (expect 0.0)
+# Native tools write progress to stderr; that must not stop the script from here on.
+$ErrorActionPreference = "Continue"
+function Get-SyntaxModules($log) {
+    @(Select-String -Path $log -Pattern '-module-name (Swift\w+)' -AllMatches | ForEach-Object { $_.Matches } |
+        ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+}
+$sw = [Diagnostics.Stopwatch]::StartNew(); swift build -v @flags *> build.log; $code = $LASTEXITCODE; $sw.Stop()
+Write-Host "REPORT prebuilt build: exit code $code, $([int]$sw.Elapsed.TotalSeconds) s"
+$mods = Get-SyntaxModules build.log
+Write-Host "REPORT swift-syntax modules compiled with the prebuilt: $($mods.Count) $($mods -join ',')"
+Select-String -Path build.log -Pattern 'error:' | Select-Object -First 10 | ForEach-Object { Write-Host "REPORT $($_.Line)" }
+if ($code -ne 0) { Get-Content build.log -Tail 40 | ForEach-Object { Write-Host $_ } }
+swift run @flags App 2>&1 | ForEach-Object { Write-Host "REPORT app: $_" }
 # Baseline: the same clean build without any prebuilt.
 Remove-Item -Recurse -Force .build
-Measure-Command { swift build -v --disable-experimental-prebuilts *> base.log } | Select-Object TotalSeconds   # REPORT baseline
-((Select-String -Path base.log -Pattern "-module-name (Swift\w+)" -AllMatches).Matches | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count  # REPORT (swift-syntax modules built)
+$sw = [Diagnostics.Stopwatch]::StartNew(); swift build -v --disable-experimental-prebuilts *> base.log; $baseCode = $LASTEXITCODE; $sw.Stop()
+Write-Host "REPORT baseline build: exit code $baseCode, $([int]$sw.Elapsed.TotalSeconds) s"
+Write-Host "REPORT swift-syntax modules compiled in the baseline: $((Get-SyntaxModules base.log).Count)"
+if ($code -ne 0 -or $mods.Count -ne 0) { exit 1 }

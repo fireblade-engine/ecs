@@ -50,6 +50,6 @@ cd consumer; rm -rf .build
 F="--cache-path $P/cache --experimental-prebuilts-download-url file://$P/mirror --experimental-prebuilts-root-cert $P/certs/root.cer"
 swift package resolve $F; ls .build/prebuilts/swift-syntax/604.0.0                     # REPORT
 time swift build -v $F > build.log 2>&1 || tail -20 build.log                         # REPORT time
-grep -o -- '-module-name Swift[A-Za-z0-9_]*' build.log | sort -u                       # REPORT (expect nothing)
+{ grep -o -- '-module-name Swift[A-Za-z0-9_]*' build.log || true; } | sort -u; echo "swift-syntax modules compiled: $(grep -c -- '-module-name Swift' build.log || true)"                       # REPORT (expect nothing)
 swift run $F App                                                                       # REPORT (expect 0.0)
-rm -rf .build; time swift build --disable-experimental-prebuilts > base.log 2>&1        # REPORT baseline time
+rm -rf .build; time swift build -v --disable-experimental-prebuilts > base.log 2>&1; echo "baseline swift-syntax modules compiled: $({ grep -o -- '-module-name Swift[A-Za-z0-9_]*' base.log || true; } | sort -u | wc -l)"        # REPORT baseline time

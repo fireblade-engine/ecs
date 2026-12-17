@@ -67,7 +67,12 @@ let package = Package(
                  targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])
     ],
     traits: [
-        .trait(name: "benchmarks", description: "Enable performance tests")
+        .trait(name: "benchmarks", description: "Enable performance tests"),
+        .trait(name: "MacroProgramFromSource",
+               description: "Build the macro program FirebladeECSMacrosImpl, and swift-syntax with it, as a dependency of FirebladeECSMacros. On by default."),
+        .trait(name: "PrebuiltMacroProgram",
+               description: "FirebladeECSMacros does not depend on the macro program, so swift-syntax is not built. The client loads a prebuilt program with `-load-plugin-executable <path>#FirebladeECSMacrosImpl`. Enable it instead of the default traits."),
+        .default(enabledTraits: ["MacroProgramFromSource"])
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0" ..< "700.0.0")
@@ -94,7 +99,8 @@ let package = Package(
                    .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
                ]),
         .target(name: "FirebladeECSMacros",
-                dependencies: ["FirebladeECS", "FirebladeECSMacrosImpl"],
+                // SwiftPM conditions can only test for a trait that is on, hence the mirror trait of `PrebuiltMacroProgram`.
+                dependencies: ["FirebladeECS", .target(name: "FirebladeECSMacrosImpl", condition: .when(traits: ["MacroProgramFromSource"]))],
                 swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .testTarget(name: "FirebladeECSMacrosTests",
                     dependencies: macroIntegrationTestDependencies,

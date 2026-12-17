@@ -14,7 +14,7 @@ DOCS_VERSION_PATH ?= main
 # The full base path for hosting
 HOSTING_BASE_PATH ?= $(REPO_NAME)/$(DOCS_VERSION_PATH)
 
-.PHONY: setup lint lint-fix test test-coverage testReadme build-debug build-release docs docs-preview docs-generate docs-generate-all docs-coverage docs-check-coverage docs-check-links preview-analysis-docs generate-docs-githubpages pre-commit clean benchmark benchmark-compare benchmark-report test-benchmarks test-benchmark-scripts release-check check-release-report
+.PHONY: setup lint lint-fix test test-coverage testReadme build-debug build-release docs docs-preview docs-generate docs-generate-all docs-coverage docs-check-coverage docs-check-links preview-analysis-docs generate-docs-githubpages pre-commit clean benchmark benchmark-compare benchmark-report test-benchmarks test-benchmark-scripts release-check check-release-report macro-programs-from-source
 
 # --- Setup ---
 
@@ -73,6 +73,23 @@ build-debug:
 
 build-release:
 	swift build -c release --skip-update $(XCS_FORMATTER)
+
+# Builds the macro program FirebladeECSMacrosImpl and packs it for a release: .build/macro-programs/<host>/ holds the
+# program for `-load-plugin-executable` (trait PrebuiltMacroProgram), .build/macro-programs/assets/ the release asset
+# <program>-<version>-<host> with its sha256. VERSION defaults to the nearest tag. SwiftPM cannot build a macro target by
+# name (it finds a host and a target variant), so this builds the product that uses it; the Swift runtime is linked in.
+MACRO_PROGRAM = FirebladeECSMacrosImpl
+MACRO_PROGRAM_HOST ?= $(shell uname -s | tr '[:upper:]' '[:lower:]')-$(shell uname -m)
+MACRO_PROGRAM_EXE = $(if $(filter Windows_NT,$(OS)),.exe)
+VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo dev)
+MACRO_PROGRAM_ASSET = $(MACRO_PROGRAM)-$(VERSION)-$(MACRO_PROGRAM_HOST)$(MACRO_PROGRAM_EXE)
+
+macro-programs-from-source:
+	swift build $(SWIFT_FLAGS) -c release --product FirebladeECSMacros --static-swift-stdlib $(XCS_FORMATTER)
+	mkdir -p .build/macro-programs/$(MACRO_PROGRAM_HOST) .build/macro-programs/assets
+	cp "$$(swift build $(SWIFT_FLAGS) -c release --show-bin-path)/$(MACRO_PROGRAM)$(MACRO_PROGRAM_EXE)" .build/macro-programs/$(MACRO_PROGRAM_HOST)/
+	cp .build/macro-programs/$(MACRO_PROGRAM_HOST)/$(MACRO_PROGRAM)$(MACRO_PROGRAM_EXE) .build/macro-programs/assets/$(MACRO_PROGRAM_ASSET)
+	cd .build/macro-programs/assets && shasum -a 256 $(MACRO_PROGRAM_ASSET) > $(MACRO_PROGRAM_ASSET).sha256
 
 # --- Documentation ---
 

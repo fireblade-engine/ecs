@@ -44,6 +44,14 @@ let macroExpansionTestDependencies: [Target.Dependency] = [
     .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(platforms: macroHostPlatforms))
 ]
 
+// The same modules as a dynamic library. Only the Windows development build uses it, so that the engine, the editor and
+// game plugins share one copy: a DLL exports a module's symbols only through a dynamic product of the module's own
+// package. Other platforms (Musl, WebAssembly) cannot link it.
+var dynamicProducts: [Product] = []
+#if os(Windows)
+dynamicProducts = [.library(name: "FirebladeECSDynamic", type: .dynamic, targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])]
+#endif
+
 let package = Package(
     name: "FirebladeECS",
     platforms: [
@@ -58,14 +66,8 @@ let package = Package(
         .library(name: "FirebladeFSM",
                  targets: ["FirebladeFSM"]),
         .library(name: "FirebladeECSMacros",
-                 targets: ["FirebladeECSMacros"]),
-        // The same modules as a dynamic library. Only the Windows development build uses it, so that the engine, the
-        // editor and game plugins share one copy: a DLL exports a module's symbols only through a dynamic product of
-        // the module's own package.
-        .library(name: "FirebladeECSDynamic",
-                 type: .dynamic,
-                 targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])
-    ],
+                 targets: ["FirebladeECSMacros"])
+    ] + dynamicProducts,
     traits: [
         .trait(name: "benchmarks", description: "Enable performance tests"),
         .trait(name: "MacroProgramFromSource",

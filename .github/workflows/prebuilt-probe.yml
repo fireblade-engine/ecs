@@ -1,0 +1,39 @@
+# Experiment, not for merging: does a self-hosted swift-syntax prebuilt in SwiftPM's own format stop the
+# swift-syntax source build for a package that uses the FirebladeECS macros?
+name: swift-syntax prebuilt probe
+
+on:
+  pull_request:
+    paths: [ '.github/prebuilt-probe/**', '.github/workflows/prebuilt-probe.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (Swift 6.4.3)
+    runs-on: ubuntu-latest
+    container: swift:6.4.3-noble
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install tools
+        run: apt-get update && apt-get install -y python3 openssl curl
+      - name: Probe
+        run: .github/prebuilt-probe/linux-probe.sh
+
+  windows:
+    name: Windows (Swift 6.4.3)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.4.3-release
+          swift-build: 6.4.3-RELEASE
+      - name: Probe
+        shell: pwsh
+        run: |
+          $env:Path += ";C:\Program Files\Git\usr\bin"
+          .github\prebuilt-probe\windows-probe.ps1

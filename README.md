@@ -20,7 +20,7 @@ Coming from 1.x? Read the [migration guide](https://fireblade-engine.github.io/e
 
 ## Installation
 
-Fireblade ECS requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS, iOS, tvOS, watchOS, visionOS, Linux, Windows, and WebAssembly.
+Fireblade ECS requires Swift 6.4 or later and Swift Package Manager (SPM). It supports macOS, iOS, tvOS, watchOS, visionOS, Linux, Windows, and WebAssembly.
 
 Add Fireblade ECS to your `Package.swift`:
 
@@ -52,6 +52,11 @@ import FirebladeECS
 import FirebladeECSMacros // Only where @Component or @FamilyTraits is used
 import FirebladeFSM       // Only where entity state machines are used
 ```
+
+### Special builds
+
+- `FirebladeECSDynamic` is the same modules as one dynamic library. Use it only where a Windows DLL has to export the ECS, for example the Fireblade engine's development build, so that the engine, the editor and plugins share one copy. Everything else links the plain products.
+- Trait `PrebuiltMacroProgram` makes `FirebladeECSMacros` independent of the macro program, so swift-syntax is not built. Enable it instead of the default traits (`traits: ["PrebuiltMacroProgram"]`) and load a prebuilt program in your target with `-load-plugin-executable <path>#FirebladeECSMacrosImpl`. `make macro-programs-from-source` builds the program and packs it with a checksum into `.build/macro-programs`.
 
 ---
 

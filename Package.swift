@@ -44,14 +44,6 @@ let macroExpansionTestDependencies: [Target.Dependency] = [
     .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(platforms: macroHostPlatforms))
 ]
 
-// The same modules as a dynamic library. Only the Windows development build uses it, so that the engine, the editor and
-// game plugins share one copy: a DLL exports a module's symbols only through a dynamic product of the module's own
-// package. Other platforms (Musl, WebAssembly) cannot link it.
-var dynamicProducts: [Product] = []
-#if os(Windows)
-dynamicProducts = [.library(name: "FirebladeECSDynamic", type: .dynamic, targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])]
-#endif
-
 let package = Package(
     name: "FirebladeECS",
     platforms: [
@@ -66,15 +58,17 @@ let package = Package(
         .library(name: "FirebladeFSM",
                  targets: ["FirebladeFSM"]),
         .library(name: "FirebladeECSMacros",
-                 targets: ["FirebladeECSMacros"])
-    ] + dynamicProducts,
+                 targets: ["FirebladeECSMacros"]),
+        // One shared copy of FirebladeECS and FirebladeFSM for programs made of several dynamically loaded libraries,
+        // for example plugin architectures. On Windows a DLL exports a Swift module's symbols only through a dynamic
+        // product of the module's own package. It leaves out FirebladeECSMacros: that target depends on the macro program
+        // and with it on swift-syntax. Static-only targets (Musl, WebAssembly) cannot link it, so build named products there.
+        .library(name: "FirebladeECSDynamic",
+                 type: .dynamic,
+                 targets: ["FirebladeECS", "FirebladeFSM"])
+    ],
     traits: [
-        .trait(name: "benchmarks", description: "Enable performance tests"),
-        .trait(name: "MacroProgramFromSource",
-               description: "Build the macro program FirebladeECSMacrosImpl, and swift-syntax with it, as a dependency of FirebladeECSMacros. On by default."),
-        .trait(name: "PrebuiltMacroProgram",
-               description: "FirebladeECSMacros does not depend on the macro program, so swift-syntax is not built. The client loads a prebuilt program with `-load-plugin-executable <path>#FirebladeECSMacrosImpl`. Enable it instead of the default traits."),
-        .default(enabledTraits: ["MacroProgramFromSource"])
+        .trait(name: "benchmarks", description: "Enable performance tests")
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "600.0.0" ..< "700.0.0")
@@ -101,8 +95,7 @@ let package = Package(
                    .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
                ]),
         .target(name: "FirebladeECSMacros",
-                // SwiftPM conditions can only test for a trait that is on, hence the mirror trait of `PrebuiltMacroProgram`.
-                dependencies: ["FirebladeECS", .target(name: "FirebladeECSMacrosImpl", condition: .when(traits: ["MacroProgramFromSource"]))],
+                dependencies: ["FirebladeECS", "FirebladeECSMacrosImpl"],
                 swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .testTarget(name: "FirebladeECSMacrosTests",
                     dependencies: macroIntegrationTestDependencies,

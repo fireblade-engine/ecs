@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 import CompilerPluginSupport
 import Foundation
 import PackageDescription
@@ -58,7 +58,13 @@ let package = Package(
         .library(name: "FirebladeFSM",
                  targets: ["FirebladeFSM"]),
         .library(name: "FirebladeECSMacros",
-                 targets: ["FirebladeECSMacros"])
+                 targets: ["FirebladeECSMacros"]),
+        // The same modules as a dynamic library. Only the Windows development build uses it, so that the engine, the
+        // editor and game plugins share one copy: a DLL exports a module's symbols only through a dynamic product of
+        // the module's own package.
+        .library(name: "FirebladeECSDynamic",
+                 type: .dynamic,
+                 targets: ["FirebladeECS", "FirebladeFSM", "FirebladeECSMacros"])
     ],
     traits: [
         .trait(name: "benchmarks", description: "Enable performance tests")

@@ -53,6 +53,10 @@ import FirebladeECSMacros // Only where @Component or @FamilyTraits is used
 import FirebladeFSM       // Only where entity state machines are used
 ```
 
+### Dynamic library
+
+`FirebladeECSDynamic` provides `FirebladeECS` and `FirebladeFSM` as one dynamic library. Use it when a program is made of several dynamically loaded libraries (for example plugins) that must share a single copy of the ECS; on Windows a DLL exports a Swift module's symbols only through a dynamic product of the module's own package. Everyone else keeps using `FirebladeECS` (and `FirebladeFSM`). It does not include `FirebladeECSMacros`; macro users depend on `FirebladeECSMacros` in addition, as before.
+
 ---
 
 ## Quickstart

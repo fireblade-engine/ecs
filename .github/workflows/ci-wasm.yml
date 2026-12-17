@@ -77,8 +77,9 @@ jobs:
           key: spm-wasm-${{ matrix.config.version }}-${{ matrix.build }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
 
       - name: Build for testing
+        # Builds the test product only: a plain build of the package also links FirebladeECSDynamic, which WebAssembly cannot.
         run: |
-          swift build --build-tests -c ${{ matrix.build }} --swift-sdk ${{ matrix.config.sdk }} -Xswiftc -enable-testing
+          swift build --product FirebladeECSPackageTests -c ${{ matrix.build }} --swift-sdk ${{ matrix.config.sdk }} -Xswiftc -enable-testing
 
       - name: Save Build Cache
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'

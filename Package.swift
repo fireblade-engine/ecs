@@ -58,7 +58,14 @@ let package = Package(
         .library(name: "FirebladeFSM",
                  targets: ["FirebladeFSM"]),
         .library(name: "FirebladeECSMacros",
-                 targets: ["FirebladeECSMacros"])
+                 targets: ["FirebladeECSMacros"]),
+        // One shared copy of FirebladeECS and FirebladeFSM for programs made of several dynamically loaded libraries,
+        // for example plugin architectures. On Windows a DLL exports a Swift module's symbols only through a dynamic
+        // product of the module's own package. It leaves out FirebladeECSMacros: that target depends on the macro program
+        // and with it on swift-syntax. Static-only targets (Musl, WebAssembly) cannot link it, so build named products there.
+        .library(name: "FirebladeECSDynamic",
+                 type: .dynamic,
+                 targets: ["FirebladeECS", "FirebladeFSM"])
     ],
     traits: [
         .trait(name: "benchmarks", description: "Enable performance tests")

@@ -20,7 +20,7 @@ Coming from 1.x? Read the [migration guide](https://fireblade-engine.github.io/e
 
 ## Installation
 
-Fireblade ECS requires Swift 6.4 or later and Swift Package Manager (SPM). It supports macOS, iOS, tvOS, watchOS, visionOS, Linux, Windows, and WebAssembly.
+Fireblade ECS requires Swift 6.2 or later and Swift Package Manager (SPM). It supports macOS, iOS, tvOS, watchOS, visionOS, Linux, Windows, and WebAssembly.
 
 Add Fireblade ECS to your `Package.swift`:
 

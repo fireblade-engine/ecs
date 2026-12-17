@@ -41,7 +41,9 @@ Set-Location ss
 Measure-Command { swift build -c release -debug-info-format none --product MacroSupport --build-system native | Out-Host } | Select-Object TotalSeconds  # REPORT
 $bin = (swift build -c release --build-system native --show-bin-path)
 New-Item -ItemType Directory "$P\stage\lib","$P\stage\Modules" -Force | Out-Null
-Copy-Item "$bin\MacroSupport.lib" "$P\stage\lib\"
+$libs = Get-ChildItem -Recurse "$P\ss\.build" -File | Where-Object { $_.Name -match '^(lib)?MacroSupport\.(lib|a)$' }
+$libs | Select-Object FullName, Length | Format-List                                    # REPORT (where SwiftPM put the static library)
+Copy-Item $libs[0].FullName "$P\stage\lib\MacroSupport.lib"
 $mods = Get-ChildItem -Recurse $bin -Filter *.swiftmodule | Where-Object { -not $_.PSIsContainer }
 $mods | Copy-Item -Destination "$P\stage\Modules\"
 "$($mods.Count) swiftmodules"                                                            # REPORT (expect ~29)

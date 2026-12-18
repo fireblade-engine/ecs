@@ -55,7 +55,7 @@ import FirebladeFSM       // Only where entity state machines are used
 
 ### Dynamic library
 
-`FirebladeECSDynamic` provides `FirebladeECS` and `FirebladeFSM` as one dynamic library. Use it when a program is made of several dynamically loaded libraries (for example plugins) that must share a single copy of the ECS; on Windows a DLL exports a Swift module's symbols only through a dynamic product of the module's own package. Everyone else keeps using `FirebladeECS` (and `FirebladeFSM`). It does not include `FirebladeECSMacros`; macro users depend on `FirebladeECSMacros` in addition, as before.
+`FirebladeECSDynamic` provides `FirebladeECS` and `FirebladeFSM` as one dynamic library. Use it when a program is made of several dynamically loaded libraries (for example plugins) that must share a single copy of the ECS; on Windows a DLL exports a Swift module's symbols only through a dynamic product of the module's own package. Everyone else keeps using `FirebladeECS` (and `FirebladeFSM`). It does not include `FirebladeECSMacros`, and the two must not be combined: the `FirebladeECSMacros` product links its own static copy of `FirebladeECS`, which fails to link on Windows with duplicate symbols and can put several copies of the ECS into one program elsewhere. Programs that use `FirebladeECSDynamic` declare their components without the macros.
 
 ---
 

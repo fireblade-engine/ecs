@@ -1,10 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
-  ],
-  "labels": [
-    "dependencies"
+    "local>fireblade-engine/renovate-config"
   ],
   "packageRules": [
     {
@@ -84,11 +81,6 @@
       ],
       "automerge": false
     }
-  ],
-  "suppressNotifications": [
-    "prIgnoreNotification",
-    "prEditedNotification",
-    "branchAutomergeFailure"
   ],
   "customManagers": [
     {

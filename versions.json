@@ -1,15 +1,20 @@
 {
-  "latest": "2.0.0",
+  "latest": "2.1.0",
   "versions": [
     {
-      "name": "2.0.0",
-      "label": "Latest Release (2.0.0)",
-      "path": "2.0.0/documentation/firebladeecs/"
+      "name": "2.1.0",
+      "label": "Latest Release (2.1.0)",
+      "path": "2.1.0/documentation/firebladeecs/"
     },
     {
       "name": "main",
       "label": "Development (main)",
       "path": "main/documentation/firebladeecs/"
+    },
+    {
+      "name": "2.0.0",
+      "label": "2.0.0",
+      "path": "2.0.0/documentation/firebladeecs/"
     },
     {
       "name": "1.4.3",

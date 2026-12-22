@@ -15,15 +15,19 @@
 /// Read a copy with ``get(_:)``, replace with ``set(_:)-(Component)`` and change in place with ``modify(_:_:)``,
 /// see <doc:ReadingAndWritingComponents>.
 ///
-/// - Important: An entity does not keep its ``Nexus`` alive. Using an entity after its nexus is deallocated is
-///   undefined behavior.
+/// - Important: An entity does not keep its ``Nexus`` alive. Using an entity after its nexus is deallocated stops a debug
+///   build of FirebladeECS with an error and is undefined behavior in a release build.
 public struct Entity {
-    /// The Nexus managing this entity.
-    ///
-    /// An unchecked, non-owning reference: copying an entity costs no reference counting. An entity handle
-    /// must not be used after its nexus is deallocated; keep the nexus alive for as long as you use its entities.
-    /// (The same trade-off as flecs, whose `flecs::entity` holds a raw `world_t*`.)
-    @usableFromInline unowned(unsafe) let nexus: Nexus
+    // The Nexus managing this entity.
+    //
+    // A non-owning reference. An entity handle must not be used after its nexus is deallocated; keep the nexus alive
+    // for as long as you use its entities. Debug builds check this and trap. Release builds do not check, so copying an
+    // entity costs no reference counting. (The same trade-off as flecs, whose `flecs::entity` holds a raw `world_t*`.)
+    #if DEBUG
+        @usableFromInline unowned let nexus: Nexus
+    #else
+        @usableFromInline unowned(unsafe) let nexus: Nexus
+    #endif
 
     /// The unique entity identifier.
     public private(set) var identifier: EntityIdentifier

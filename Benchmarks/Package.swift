@@ -20,8 +20,8 @@ let classComponents = ProcessInfo.processInfo.environment["ECS_BENCHMARK_CLASS_C
 let package = Package(
     name: "ECSBenchmarks",
     platforms: [
-        .iOS(.v17),
-        .macOS(.v14)
+        .iOS(.v18),
+        .macOS(.v15)
     ],
     dependencies: [
         .package(name: "ecs", path: ".."),

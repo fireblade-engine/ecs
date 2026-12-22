@@ -1,0 +1,39 @@
+name: Benchmarks
+
+# Builds the separate Benchmarks package and runs its tests; it never measures anything. The other workflows do not
+# build that package. Runs only on macOS: SwiftPM checks minimum macOS versions of dependencies only there.
+# PRs only, to save macOS runner time: main requires branches to be up to date, so a merge adds nothing untested.
+on:
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'Benchmarks/**'
+      - 'Sources/**'
+      - '!Sources/**/*.docc/**'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - 'Makefile'
+      - '.github/workflows/ci-benchmarks.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmarks:
+    name: Benchmarks (build and test)
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      # The Benchmarks manifest needs Swift 6.3 or newer, unlike the library (6.2).
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Show Swift Version
+        run: swift --version
+
+      - name: Build and Test Benchmarks
+        run: make test-benchmarks

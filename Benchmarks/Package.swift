@@ -20,12 +20,12 @@ let classComponents = ProcessInfo.processInfo.environment["ECS_BENCHMARK_CLASS_C
 let package = Package(
     name: "ECSBenchmarks",
     platforms: [
-        .iOS(.v17),
-        .macOS(.v14)
+        .iOS(.v18),
+        .macOS(.v15)
     ],
     dependencies: [
         .package(name: "ecs", path: ".."),
-        .package(url: "https://github.com/ordo-one/benchmark", .upToNextMajor(from: "1.44.0"))
+        .package(url: "https://github.com/ordo-one/benchmark", .upToNextMajor(from: "1.44.1"))
     ],
     targets: [
         // Workload definitions, per-revision adapter and the enabled metric set. Shared by the plugin executable,

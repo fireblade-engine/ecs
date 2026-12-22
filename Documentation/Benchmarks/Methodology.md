@@ -9,7 +9,7 @@ Current specification of the git-ref benchmark suite: one shared ordo-one benchm
 - [`abeimler/ecs_benchmark`](https://github.com/abeimler/ecs_benchmark) (pinned at [`98678f7`](https://github.com/abeimler/ecs_benchmark/tree/98678f746e0e2f04c37a3332453c8d98daa94f92/benchmark/benchmarks)) is workload inspiration only: not a dependency, no direct Flecs comparison, no parity claim from workload names alone.
 - Workloads follow the upstream logical intent, not byte-identical implementations. Differences in operation, representation or timing are documented per workload. A native operation that a revision lacks is `unsupported`; an API-based emulation is never presented as that native operation.
 - Only committed refs (tag, branch, SHA) are compared. Every ref is resolved to a full SHA once, before any build. Uncommitted source and a `WORKTREE` input do not exist.
-- No new package dependencies. The result tool, runner and report need only the Benchmark package already pinned in `Benchmarks/Package.resolved` (1.38.1).
+- No new package dependencies. The result tool, runner and report need only the Benchmark package already pinned in `Benchmarks/Package.resolved`.
 - Component model follows each revision: `1.4.3` uses class components (`Component: AnyObject`), current revisions use value components (`@Component`) on the `.archetype` and `.sparseSet` backends. The model and backend are recorded per result and never presented as one representation.
 
 ## Workload inventory and parity

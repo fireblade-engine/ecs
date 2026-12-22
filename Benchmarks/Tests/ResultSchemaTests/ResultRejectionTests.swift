@@ -278,7 +278,7 @@ struct ResultRejectionTests {
             let file = try ResultWriter.makeFile(Support.request(baseline: path), host: Support.host)
             let unrecorded = try #require(file.benchmarks[0].unrecordedMetrics)
             #expect(unrecorded == [UnrecordedMetric(metric: BenchmarkMetric.throughput.description, reason: ResultSchema.optionalMetricReason)])
-            #expect(unrecorded[0].reason.contains("Benchmark 1.38.1"))
+            #expect(unrecorded[0].reason.contains("Benchmark \(ResultSchema.benchmarkVersion)"))
             // Survives the encode and validate round trip.
             let decoded = try ResultValidator.decode(BenchmarkResultFile.encoder().encode(file))
             #expect(decoded.benchmarks[0].unrecordedMetrics == unrecorded)

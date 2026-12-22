@@ -174,14 +174,20 @@ struct CompatUpdateTests {
         for backend in CompatSuite.backends {
             let state = CompatWorkload.systemComplexUniform.prepare(backend: backend, count: 16)
             let world = try #require(state.runner as? CompatUpdateWorld)
-            let members = { Array(state.nexus.family(requiresAll: CompatHealth.self, CompatDamage.self, CompatSprite.self)
-                .map { ($0.0.payload, $0.1.payload, $0.2.payload.character) }) }
-            #expect(members().allSatisfy { $0.0.status == .spawn && $0.0.hp == 0 && $0.2 == 95 })
+            // A loop instead of `map`: Swift 6.3 cannot infer the closure over the family's parameter pack.
+            let members = {
+                var members: [(health: CompatHealthPayload, damage: CompatDamagePayload, character: UInt8)] = []
+                for (health, damage, sprite) in state.nexus.family(requiresAll: CompatHealth.self, CompatDamage.self, CompatSprite.self) {
+                    members.append((health.payload, damage.payload, sprite.payload.character))
+                }
+                return members
+            }
+            #expect(members().allSatisfy { $0.health.status == .spawn && $0.health.hp == 0 && $0.character == 95 })
 
             // Pass 1: hp 0 and not dead -> Dead, damage skips (hp 0), sprite shows the grave.
             _ = world.update()
             #expect(members().count == 16)
-            #expect(members().allSatisfy { $0.0.status == .dead && $0.0.hp == 0 && $0.2 == CompatSpriteSystem.grave })
+            #expect(members().allSatisfy { $0.health.status == .dead && $0.health.hp == 0 && $0.character == CompatSpriteSystem.grave })
 
             // Pass 2: Dead with hp 0 -> Spawn with max hp, then damage of atk - def (if positive), sprite shows spawn.
             _ = world.update()
@@ -216,9 +222,11 @@ struct CompatUpdateTests {
             let world = try #require(state.runner as? CompatUpdateWorld)
             let render = try #require(world.render)
             _ = world.update()
-            let inBounds = state.nexus.family(requiresAll: CompatPosition.self, CompatSprite.self)
-                .filter { (0 ..< 320).contains(Int($0.0.payload.x)) && (0 ..< 240).contains(Int($0.0.payload.y)) }
-                .count
+            var inBounds = 0
+            for (position, _) in state.nexus.family(requiresAll: CompatPosition.self, CompatSprite.self)
+                where (0 ..< 320).contains(Int(position.payload.x)) && (0 ..< 240).contains(Int(position.payload.y)) {
+                inBounds += 1
+            }
             #expect(render.frameBuffer.drawn == inBounds)
             #expect(inBounds > 0)
         }

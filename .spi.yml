@@ -1,3 +1,9 @@
 version: 1
+builder:
+  configs:
+    # WebAssembly cannot link the dynamic library FirebladeECSDynamic, which a plain `swift build` includes.
+    # This target builds FirebladeECS and the macros instead.
+    - platform: wasm
+      target: FirebladeECSMacros
 external_links:
   documentation: https://fireblade-engine.github.io/ecs/

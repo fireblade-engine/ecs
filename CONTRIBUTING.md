@@ -72,8 +72,18 @@ Don't be intimidated by these responsibilities, they are easy to meet if you tak
 - [x] Ensure **coding conventions** are met. Run `make lint` and `make pre-commit`. Project wide commands are available through the [Makefile][ref-makefile] in the repository root.
 - [x] Add tests for your feature that prove it's working as expected using `make test`. Code coverage should not drop below its previous value.
 - [x] Ensure none of the existing tests are failing after adding your changes.
+- [x] Add tests that run in debug builds for any code that only exists there (`#if DEBUG`, assertions). Do not change the stored properties of a public type between debug and release builds.
+- [x] For a change to `Entity` or to lookups, test the case that finds nothing as well as the case that finds an entity.
 - [x] Document your public API code and ensure to add code comments where necessary.
 
+
+### 🚢 Before a release
+
+The tests in this repository have to find a bug on their own. The following is an additional check for maintainers.
+
+1. All checks on the commit to release have passed, including the debug tests on Linux, macOS and Windows.
+2. The debug tests of the Fireblade engine, its editor, its Sandbox project and one real game pass with exactly this commit.
+3. The release notes and the request to merge state what was not tested.
 
 ### ⚙️ How to set up the environment
 

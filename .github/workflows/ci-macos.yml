@@ -37,12 +37,16 @@ jobs:
   macos:
     needs: mac
     if: needs.mac.outputs.needed == 'true'
-    name: macOS (Swift ${{ matrix.swift }})
+    # The name of the release job is a required check, so it stays as it is.
+    name: macOS (Swift ${{ matrix.swift }}${{ matrix.configuration == 'debug' && ', debug' || '' }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        # Debug builds compile code that release builds do not have and use other nil checks, so both run the tests.
+        # The include entry applies to both. A second entry would overwrite it: make the toolchain an axis then.
+        configuration: [ release, debug ]
         include:
           # Each entry pins the Xcode whose bundled toolchain provides the Swift version under test;
           # the runner's default Xcode moves on with image updates.
@@ -82,10 +86,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .build
-          key: spm-macos-xcode${{ matrix.xcode }}-release-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          key: spm-macos-xcode${{ matrix.xcode }}-${{ matrix.configuration }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
 
-      - name: Run Tests (Release)
-        run: swift test -c release --parallel -Xswiftc -warnings-as-errors
+      - name: Run Tests
+        run: swift test -c ${{ matrix.configuration }} --parallel -Xswiftc -warnings-as-errors
 
       - name: Save Build Cache
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'

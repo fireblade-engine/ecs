@@ -15,12 +15,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  macos:
+  mac:
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.action == 'labeled' && (github.event.label.name == 'run-ci' || github.event.label.name == 'run-ci-macos')) ||
       (github.event.action != 'labeled' && (github.base_ref == 'master' || github.base_ref == 'main' ||
         contains(github.event.pull_request.labels.*.name, 'run-ci') || contains(github.event.pull_request.labels.*.name, 'run-ci-macos')))
+    permissions: { contents: read, pull-requests: read }
+    uses: ./.github/workflows/mac-needed.yml
+
+  # main requires the check "macOS (Swift 6.2)". When no Mac is needed, this job reports it instead of the tests.
+  # Its name differs otherwise, so that skipping it never passes for the tests.
+  not-needed:
+    needs: mac
+    if: needs.mac.outputs.needed == 'false'
+    name: ${{ needs.mac.outputs.needed == 'false' && 'macOS (Swift 6.2)' || 'macOS not needed' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "This pull request changes nothing that the macOS tests use."
+
+  macos:
+    needs: mac
+    if: needs.mac.outputs.needed == 'true'
     # The name of the release job is a required check, so it stays as it is.
     name: macOS (Swift ${{ matrix.swift }}${{ matrix.configuration == 'debug' && ', debug' || '' }})
     runs-on: ${{ matrix.runner }}

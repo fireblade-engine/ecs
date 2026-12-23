@@ -15,12 +15,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ios:
+  mac:
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.action == 'labeled' && (github.event.label.name == 'run-ci' || github.event.label.name == 'run-ci-ios')) ||
       (github.event.action != 'labeled' && (github.base_ref == 'master' || github.base_ref == 'main' ||
         contains(github.event.pull_request.labels.*.name, 'run-ci') || contains(github.event.pull_request.labels.*.name, 'run-ci-ios')))
+    permissions: { contents: read, pull-requests: read }
+    uses: ./.github/workflows/mac-needed.yml
+
+  ios:
+    needs: mac
+    if: needs.mac.outputs.needed == 'true'
     name: iOS (Swift ${{ matrix.swift }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45

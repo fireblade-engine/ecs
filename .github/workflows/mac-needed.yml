@@ -1,0 +1,39 @@
+name: mac-needed
+
+# Tells the macOS and iOS workflows whether a pull request changes anything they build or test. GitHub has few Macs,
+# so a pull request that only changes documentation or the lint tools does not wait for one.
+# Everything counts unless it is listed here, so a new kind of file always runs the tests.
+on:
+  workflow_call:
+    outputs:
+      needed:
+        description: "'true' unless a pull request changes only files that no Mac job uses"
+        value: ${{ jobs.files.outputs.needed }}
+
+permissions: { contents: read, pull-requests: read }
+
+jobs:
+  files:
+    name: Mac needed?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.files.outputs.needed }}
+    steps:
+      - name: Check Changed Files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          UNUSED: '\.md$|^Documentation/|^Sources/[^/]+/[^/]+\.docc/|^(LICENSE|CODEOWNERS|Mintfile|\.swiftlint\.yml|\.swiftformat|\.spi\.yml|\.github/renovate\.json)$'
+        run: |
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # A renamed file counts with its old name too.
+            changed=$(gh api --paginate "$FILES" --jq '.[] | .filename, .previous_filename // empty')
+            used=$(grep -vE "$UNUSED" <<< "$changed" || true)
+            echo "Changed files that the Mac jobs use:"
+            echo "${used:-none}"
+            if [ -n "$changed" ] && [ -z "$used" ]; then needed=false; fi
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"

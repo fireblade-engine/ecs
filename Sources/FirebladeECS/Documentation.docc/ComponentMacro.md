@@ -65,7 +65,7 @@ struct RenderHandle: @unchecked Sendable {
 
 `@Component` reports an error when it is applied to a class: components are value types, so use a struct or enum. The nexus also asserts once per component type, in debug builds, that a hand-written conformance is not a class.
 
-A stored property spelled `Entity`, `Entity?`, `[Entity]`, `Set<Entity>` or `[Key: Entity]` is an error with a fix-it that replaces `Entity` by ``EntityIdentifier``. An ``Entity`` keeps its nexus alive and is not valid after a copy, a clone or a snapshot, while an identifier is a plain value that the clone context remaps. The macro sees syntax only: an `Entity` behind a typealias or in a nested type is not diagnosed and stays a convention.
+A stored property spelled `Entity`, `Entity?`, `[Entity]`, `Set<Entity>` or `[Key: Entity]` is an error with a fix-it that replaces `Entity` by ``EntityIdentifier``. An ``Entity`` does not keep its nexus alive and is not valid after a copy, a clone or a snapshot, while an identifier is a plain value that the clone context remaps. The macro sees syntax only: an `Entity` behind a typealias or in a nested type is not diagnosed and stays a convention.
 
 ### Registering, cloning and snapshots
 

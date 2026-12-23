@@ -172,7 +172,7 @@ let stillThere = nexus.isAlive(savedIdentifier)
 - A slot whose generation reaches `UInt32.max` is retired and never handed out again.
 - ``EntityIdentifierGenerator`` hands out the generations now. ``EntityIdentifierGenerator/markUnused(entityId:)`` receives the identifier of the destroyed entity, and the generator provides the slot again with a higher generation, or retires it. A generator must never provide the same identifier twice or an identifier with index 0. A ``PersistableEntityIdentifierGenerator`` must persist the generations of the slots it recycles.
 - ``NexusSnapshot/formatVersion`` is 3 and component properties of type ``EntityIdentifier`` are encoded as 64 bit raw values. Snapshots of format versions 1 and 2 still load, with generation 0, see <doc:SavingAndLoadingScenes>.
-- An ``Entity`` handle works as before. It holds its ``Nexus`` as `unowned(unsafe)` in release builds: copying costs no reference counting, and using an entity after its nexus was deallocated is undefined behavior (it trapped before). Debug builds still trap, also when the `deinit` of a component's object uses an entity while the nexus itself is being deallocated. Keep the nexus alive as long as you use its entities.
+- An ``Entity`` handle works as before. It holds its ``Nexus`` as `unowned(unsafe)`: copying costs no reference counting, and using an entity after its nexus was deallocated is undefined behavior (it trapped before). Keep the nexus alive as long as you use its entities.
 
 ### Single
 

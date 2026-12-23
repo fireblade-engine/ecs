@@ -21,7 +21,8 @@ jobs:
       (github.event.action == 'labeled' && (github.event.label.name == 'run-ci' || github.event.label.name == 'run-ci-linux')) ||
       (github.event.action != 'labeled' && (github.base_ref == 'master' || github.base_ref == 'main' ||
         contains(github.event.pull_request.labels.*.name, 'run-ci') || contains(github.event.pull_request.labels.*.name, 'run-ci-linux')))
-    name: Linux (Swift ${{ matrix.swift }})
+    # The name of the release job is a required check, so it stays as it is.
+    name: Linux (Swift ${{ matrix.swift }}${{ matrix.configuration == 'debug' && ', debug' || '' }})
     runs-on: ubuntu-latest
     # The image tag pins the exact toolchain; Renovate proposes patch updates.
     container: swift:${{ matrix.swift-full }}-noble
@@ -29,6 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Debug builds compile code that release builds do not have and use other nil checks, so both run the tests.
+        # The include entry applies to both. A second entry would overwrite it: make the toolchain an axis then.
+        configuration: [ release, debug ]
         include:
           - swift: "6.2"
             # renovate: datasource=docker depName=swift
@@ -58,7 +62,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .build
-          key: spm-linux-${{ matrix.swift-full }}-swift-syntax-${{ matrix.swift-syntax || 'resolved' }}-release-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          key: spm-linux-${{ matrix.swift-full }}-swift-syntax-${{ matrix.swift-syntax || 'resolved' }}-${{ matrix.configuration }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
 
       # Rewrites the pin instead of re-resolving: resolving from Package.resolved first would check out
       # its version over the cached one and invalidate the whole cached build.
@@ -68,8 +72,8 @@ jobs:
           sed -i -e '/"identity" : "swift-syntax"/,/}/{s/"revision" : "[^"]*"/"revision" : "${{ matrix.swift-syntax-revision }}"/;s/"version" : "[^"]*"/"version" : "${{ matrix.swift-syntax }}"/;}' Package.resolved
           grep -A6 '"identity" : "swift-syntax"' Package.resolved | grep -qF '"version" : "${{ matrix.swift-syntax }}"'
 
-      - name: Run Tests (Release)
-        run: swift test -c release --parallel -Xswiftc -warnings-as-errors
+      - name: Run Tests
+        run: swift test -c ${{ matrix.configuration }} --parallel -Xswiftc -warnings-as-errors
 
       - name: Save Build Cache
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'

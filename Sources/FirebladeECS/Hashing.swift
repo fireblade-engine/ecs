@@ -18,9 +18,11 @@
 #endif
 
 /// entity id ^ component identifier hash
+@available(*, deprecated, renamed: "Int", message: "Unused by FirebladeECS. Will be removed in 3.0.")
 public typealias EntityComponentHash = Int
 
 /// component object identifier hash value
+@available(*, deprecated, renamed: "Int", message: "Unused by FirebladeECS. Will be removed in 3.0.")
 public typealias ComponentTypeHash = Int
 
 // MARK: - hash combine
@@ -63,46 +65,6 @@ public func hash(combine seed: Int, _ value: Int) -> Int {
 public func hash<H: Sequence>(combine hashValues: H) -> Int where H.Element: Hashable {
     // http://www.boost.org/doc/libs/1_65_1/doc/html/hash/reference.html#boost.hash_range_idp517643120
     hashValues.reduce(0) { hash(combine: $0, $1.hashValue) }
-}
-
-// MARK: - entity component hash
-
-extension EntityComponentHash {
-    /// Composes a unique hash from an entity identifier and a component type hash.
-    /// - Parameters:
-    ///   - entityId: The entity identifier.
-    ///   - componentTypeHash: The component type hash.
-    /// - Returns: A combined hash value.
-    /// - Complexity: O(1)
-    static func compose(entityId: EntityIdentifier, componentTypeHash: ComponentTypeHash) -> EntityComponentHash {
-        let entityIdSwapped = UInt(truncatingIfNeeded: entityId.rawValue).byteSwapped // needs to be 64 bit to keep the generation
-        let componentTypeHashUInt = UInt(bitPattern: componentTypeHash)
-        let hashUInt: UInt = componentTypeHashUInt ^ entityIdSwapped
-        return Int(bitPattern: hashUInt)
-    }
-
-    /// Decomposes a component type hash from an entity component hash, given the entity identifier.
-    /// - Parameters:
-    ///   - hash: The combined entity component hash.
-    ///   - entityId: The entity identifier.
-    /// - Returns: The extracted component type hash.
-    /// - Complexity: O(1)
-    static func decompose(_ hash: EntityComponentHash, with entityId: EntityIdentifier) -> ComponentTypeHash {
-        let entityIdSwapped = UInt(truncatingIfNeeded: entityId.rawValue).byteSwapped
-        let entityIdSwappedInt = Int(bitPattern: entityIdSwapped)
-        return hash ^ entityIdSwappedInt
-    }
-
-    /// Decomposes an entity identifier from an entity component hash, given the component type hash.
-    /// - Parameters:
-    ///   - hash: The combined entity component hash.
-    ///   - componentTypeHash: The component type hash.
-    /// - Returns: The extracted entity identifier.
-    /// - Complexity: O(1)
-    static func decompose(_ hash: EntityComponentHash, with componentTypeHash: ComponentTypeHash) -> EntityIdentifier {
-        let entityId: Int = (hash ^ componentTypeHash).byteSwapped
-        return EntityIdentifier(rawValue: UInt64(truncatingIfNeeded: entityId))
-    }
 }
 
 // MARK: - string hashing

@@ -395,3 +395,4 @@ Licensed under the MIT License. See [LICENSE](LICENSE) for details.
 ## Acknowledgments
 
 Inspired by [Ashley](https://github.com/libgdx/ashley), [Entitas](https://github.com/sschmid/Entitas-CSharp), and [EntitasKit](https://github.com/mzaks/EntitasKit).
+

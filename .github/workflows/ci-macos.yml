@@ -24,20 +24,24 @@ jobs:
     permissions: { contents: read, pull-requests: read }
     uses: ./.github/workflows/mac-needed.yml
 
-  # main requires the check "macOS (Swift 6.2)". When no Mac is needed, this job reports it instead of the tests.
-  # Its name differs otherwise, so that skipping it never passes for the tests.
+  # main can only require checks that every pull request reports. When no Mac is needed, this job reports the checks of
+  # the macOS job below instead of the tests. GitHub reports a skipped matrix job under its unexpanded name, so skipping
+  # it never passes for the tests.
   not-needed:
     needs: mac
     if: needs.mac.outputs.needed == 'false'
-    name: ${{ needs.mac.outputs.needed == 'false' && 'macOS (Swift 6.2)' || 'macOS not needed' }}
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        check: [ "macOS (Swift 6.2)", "macOS (Swift 6.2, debug)" ]
     steps:
       - run: echo "This pull request changes nothing that the macOS tests use."
 
   macos:
     needs: mac
     if: needs.mac.outputs.needed == 'true'
-    # The name of the release job is a required check, so it stays as it is.
+    # The names are checks that main requires or can require, so they stay as they are and match those above.
     name: macOS (Swift ${{ matrix.swift }}${{ matrix.configuration == 'debug' && ', debug' || '' }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30

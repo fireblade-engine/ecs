@@ -8,63 +8,66 @@
 @testable import FirebladeECS
 import Testing
 
+/// SplitMix64 with a fixed seed: every run on every platform tests the same values.
+private struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var value = state
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return value ^ (value >> 31)
+    }
+}
+
 @Suite struct HashingTests {
-    private func makeComponent() -> Int {
-        #if arch(x86_64) || arch(arm64) || arch(powerpc64) || arch(powerpc64le) || arch(s390x)
-            let upperBound: Int = 44
-            let range = UInt32.min...UInt32.max
-            let high = UInt(UInt32.random(in: range)) << UInt(upperBound)
-            let low = UInt(UInt32.random(in: range))
-            #expect(high.leadingZeroBitCount < 64 - upperBound)
-            #expect(high.trailingZeroBitCount >= upperBound)
-            #expect(low.leadingZeroBitCount >= 32)
-            #expect(low.trailingZeroBitCount <= 32)
-            let rand: UInt = high | low
-            return Int(bitPattern: rand)
-        #else
-            let upperBound: Int = 16
-            let range = UInt16.min...UInt16.max
-            let high = UInt(UInt16.random(in: range)) << UInt(upperBound)
-            let low = UInt(UInt16.random(in: range))
-            #expect(high.leadingZeroBitCount < 32 - upperBound)
-            #expect(high.trailingZeroBitCount >= upperBound)
-            #expect(low.leadingZeroBitCount >= 16)
-            #expect(low.trailingZeroBitCount <= 16)
-            let rand: UInt = high | low
-            return Int(bitPattern: rand)
-        #endif
+    /// The number of bits in the lower half of a hash: 32 on 64-bit platforms, 16 on 32-bit platforms.
+    private static let halfWidth = Int.bitWidth / 2
+
+    /// 1000 component hashes that all differ in their lower half: the edge cases, then generated values.
+    private static let componentHashes: [ComponentTypeHash] = {
+        var generator = SeededGenerator(state: 2017)
+        var hashes: [ComponentTypeHash] = [0, 1, 2, .max - 1, .max]
+        var lowerHalves = Set(hashes.map { $0 & (1 << halfWidth - 1) })
+        while hashes.count < 1000 {
+            let hash = ComponentTypeHash(truncatingIfNeeded: generator.next())
+            if lowerHalves.insert(hash & (1 << halfWidth - 1)).inserted {
+                hashes.append(hash)
+            }
+        }
+        return hashes
+    }()
+
+    /// Slot indices that fit into half an `Int` only change the upper half of the hash.
+    /// Hashes of components that differ in their lower half can therefore never collide.
+    @Test func collisionsInCriticalRange() {
+        var hashes = Set<EntityComponentHash>()
+
+        for index in 0..<min(1_000_000, 1 << Self.halfWidth) {
+            let entityId = EntityIdentifier(index: UInt32(index), generation: 0)
+            let componentHash = Self.componentHashes[index % Self.componentHashes.count]
+
+            let hash = EntityComponentHash.compose(entityId: entityId, componentTypeHash: componentHash)
+
+            #expect(hashes.insert(hash).inserted)
+            #expect(EntityComponentHash.decompose(hash, with: componentHash) == entityId)
+            #expect(EntityComponentHash.decompose(hash, with: entityId) == componentHash)
+        }
     }
 
-    @Test func collisionsInCritialRange() {
-        var hashSet = Set<Int>()
+    /// For a single entity, different components never collide, whatever the slot index.
+    @Test(arguments: [0, 1, 2, .max / 2, .max - 1, .max] as [EntityIdentifier.Index])
+    func componentsOfOneEntityNeverCollide(index: EntityIdentifier.Index) {
+        let entityId = EntityIdentifier(index: index, generation: 0)
+        var hashes = Set<EntityComponentHash>()
 
-        #if arch(x86_64) || arch(arm64) || arch(powerpc64) || arch(powerpc64le) || arch(s390x)
-            let maxEntities = 1_000_000
-            let maxComponents = 1000
-        #else
-            let maxEntities = 10_000
-            let maxComponents = 100
-        #endif
-        var range: [UInt32] = Array(0..<UInt32(maxEntities))
-        let components: [Int] = (0..<maxComponents).map { _ in makeComponent() }
+        for componentHash in Self.componentHashes + [-1, .min] {
+            let hash = EntityComponentHash.compose(entityId: entityId, componentTypeHash: componentHash)
 
-        var index: Int = 0
-        while let idx = range.popLast() {
-            let eId = EntityIdentifier(index: idx, generation: 0)
-
-            let entityId: EntityIdentifier = eId
-            let c = (index % maxComponents)
-            index += 1
-
-            let cH: ComponentTypeHash = components[c]
-
-            let h: Int = EntityComponentHash.compose(entityId: entityId, componentTypeHash: cH)
-
-            let (collisionFree, _) = hashSet.insert(h)
-            #expect(collisionFree)
-
-            #expect(EntityComponentHash.decompose(h, with: cH) == entityId)
-            #expect(EntityComponentHash.decompose(h, with: entityId) == cH)
+            #expect(hashes.insert(hash).inserted)
+            #expect(EntityComponentHash.decompose(hash, with: componentHash) == entityId)
+            #expect(EntityComponentHash.decompose(hash, with: entityId) == componentHash)
         }
     }
 

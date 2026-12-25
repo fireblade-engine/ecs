@@ -12,7 +12,7 @@ public enum ResultSchema {
 
     /// The Benchmark release in Benchmarks/Package.resolved. Before raising it with the pin below, check that the release still
     /// encodes `BenchmarkResult` the same way and still records throughput as described at `optionalMetric`.
-    public static let benchmarkVersion = "1.44.1"
+    public static let benchmarkVersion = "1.45.0"
 
     /// The only configured metric the package may legitimately leave out of a benchmark: Benchmark computes throughput as
     /// `round(1e9 / ns)` per iteration and records it only `if throughput > 0` (BenchmarkExecutor.swift), so a benchmark whose
@@ -25,7 +25,7 @@ public enum ResultSchema {
     /// The only Benchmark and hdrhistogram-swift revisions whose native encoding this tool reads and writes
     /// (Benchmarks/Package.resolved at the time of writing). Anything else is refused.
     public static let requiredPins: [PackagePin] = [
-        PackagePin(identity: "benchmark", version: benchmarkVersion, revision: "0e47177c05c24ee3d2a78dd57b28625369e03dad"),
+        PackagePin(identity: "benchmark", version: benchmarkVersion, revision: "2a2e240ea063dffe4d9050eec40cbd2bc73665d5"),
         PackagePin(identity: "hdrhistogram-swift", version: "0.2.0", revision: "c2e1210df04b4fff47e53f2f9dad9cc45ae15d63")
     ]
 }

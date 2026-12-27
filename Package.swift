@@ -118,7 +118,7 @@ let package = Package(
     ]
 )
 
-#if os(macOS)
+#if os(macOS) || os(Linux)
 package.dependencies.append(
     .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.6")
 )

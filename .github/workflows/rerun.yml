@@ -8,4 +8,4 @@ permissions: { contents: read }
 jobs:
   rerun:
     permissions: { actions: write, contents: read }
-    uses: fireblade-engine/shared-actions/.github/workflows/rerun-unstarted.yml@1.2.10
+    uses: fireblade-engine/shared-actions/.github/workflows/rerun-unstarted.yml@1.2.11

@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   mac:
+    name: Changed files
     if: >-
       github.event_name != 'pull_request' || github.base_ref == 'master' || github.base_ref == 'main' ||
       contains(github.event.pull_request.labels.*.name, 'run-ci') || contains(github.event.pull_request.labels.*.name, 'run-ci-macos')
@@ -24,15 +25,15 @@ jobs:
 
   # main can only require checks that every pull request reports. When no Mac is needed, this job reports the checks of
   # the macOS job below instead of the tests. GitHub reports a skipped matrix job under its unexpanded name, so skipping
-  # it never passes for the tests.
+  # it never passes for the tests. That name is the text of the expression, so the matrix key says what the job is for.
   not-needed:
     needs: mac
     if: needs.mac.outputs.needed == 'false'
-    name: ${{ matrix.check }}
+    name: ${{ matrix.stand-in-if-no-mac-is-needed }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        check: [ "macOS (Swift 6.2)", "macOS (Swift 6.2, debug)" ]
+        stand-in-if-no-mac-is-needed: [ "macOS (Swift 6.2)", "macOS (Swift 6.2, debug)" ]
     steps:
       - run: echo "This pull request changes nothing that the macOS tests use."
 

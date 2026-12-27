@@ -329,7 +329,7 @@ for entry in entries:
 PYTHON_EOF
 
 # Reports are sporadic and belong to the version they measure: benchmarks/<version>/index.html. The landing page
-# benchmarks/index.html is the report of the highest version present, so out-of-order tags and backfills never regress it.
+# benchmarks/index.html is the report of the highest version present, so out-of-order tags never regress it.
 # Done after the version-picker injection above, which rewrites every top-level version directory's index.html; "benchmarks"
 # matches no version regex and is skipped by it.
 # A final release ranks above its prereleases (2.0.0 over 2.0.0-rc1). Without any versioned report the landing page goes away.

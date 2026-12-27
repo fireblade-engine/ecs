@@ -95,7 +95,6 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           REMOTE_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-        # Publishes only DOCS_VERSION_PATH, which this run built; the shared root files are regenerated from the fresh clone.
         run: ./Scripts/publish-gh-pages.sh
 
   # Deploys whatever gh-pages holds at this moment, not what this run built, so a replaced pending deploy is harmless and

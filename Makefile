@@ -84,9 +84,6 @@ docs-preview:
 docs-generate:
 	./Scripts/sync-documentation.sh
 
-docs-backfill-tags:
-	./Scripts/backfill-doc-tags.sh
-
 DOCS_COVERAGE_THRESHOLD ?= 95
 
 # Documented targets; FirebladeFSM is the optional state machine product.

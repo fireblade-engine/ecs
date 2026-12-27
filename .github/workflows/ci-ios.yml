@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   mac:
+    name: Changed files
     if: >-
       github.event_name != 'pull_request' || github.base_ref == 'master' || github.base_ref == 'main' ||
       contains(github.event.pull_request.labels.*.name, 'run-ci') || contains(github.event.pull_request.labels.*.name, 'run-ci-ios')

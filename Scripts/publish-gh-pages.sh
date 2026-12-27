@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Publishes built documentation to the gh-pages branch without clobbering concurrent publishes.
 #
-# Only the version directories named in PUBLISH_PATHS (default: DOCS_VERSION_PATH) are taken from the snapshot, replacing
-# the same directories in a fresh clone of gh-pages. Everything else in the clone is left alone, then the shared root files
-# are regenerated against the clone (Scripts/sync-documentation.sh --index-only), committed and pushed. A rejected push
-# (another run published meanwhile) restarts from a fresh clone, up to MAX_ATTEMPTS times. On success PUBLISH_DIR holds
-# the exact published tree (without .git), which is what the Pages artifact is built from.
+# Only the version directory DOCS_VERSION_PATH is taken from the snapshot, replacing the same directory in a fresh clone of
+# gh-pages. Everything else in the clone is left alone, then the shared root files are regenerated against the clone
+# (Scripts/sync-documentation.sh --index-only), committed and pushed. A rejected push (another run published meanwhile)
+# restarts from a fresh clone, up to MAX_ATTEMPTS times. On success PUBLISH_DIR holds the exact published tree (without
+# .git), which is what the Pages artifact is built from.
 #
 # Environment:
 #   REMOTE_URL        git URL of the repository (required)
 #   DOCS_VERSION_PATH version directory built by this run (default: main)
-#   PUBLISH_PATHS     space separated version directories to publish (default: DOCS_VERSION_PATH; backfills list several)
 #   SNAPSHOT_DIR      built documentation (default: .build/documentation)
 #   REPORTS_DIR       staged benchmark reports (default: .build/benchmark-reports): every <version>.html in it is published as
 #                     benchmarks/<version>/index.html next to the reports of other versions, which stay untouched
@@ -25,7 +24,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REMOTE_URL="${REMOTE_URL:?REMOTE_URL is required}"
 DOCS_VERSION_PATH="${DOCS_VERSION_PATH:-main}"
-PUBLISH_PATHS="${PUBLISH_PATHS:-$DOCS_VERSION_PATH}"
 SNAPSHOT_DIR="${SNAPSHOT_DIR:-.build/documentation}"
 PUBLISH_DIR="${PUBLISH_DIR:-.build/gh-pages-publish}"
 REPORTS_DIR="${REPORTS_DIR:-.build/benchmark-reports}"
@@ -38,9 +36,7 @@ EMAIL="${GIT_AUTHOR_EMAIL:-github-actions[bot]@users.noreply.github.com}"
 [[ $PUBLISH_DIR == /* ]] || PUBLISH_DIR="$PWD/$PUBLISH_DIR"
 [[ $REPORTS_DIR == /* ]] || REPORTS_DIR="$PWD/$REPORTS_DIR"
 
-for path in $PUBLISH_PATHS; do
-    [[ -d $SNAPSHOT_DIR/$path ]] || { printf 'publish-gh-pages: %s/%s does not exist\n' "$SNAPSHOT_DIR" "$path" >&2; exit 1; }
-done
+[[ -d $SNAPSHOT_DIR/$DOCS_VERSION_PATH ]] || { printf 'publish-gh-pages: %s/%s does not exist\n' "$SNAPSHOT_DIR" "$DOCS_VERSION_PATH" >&2; exit 1; }
 
 CLONE="$(mktemp -d "${TMPDIR:-/tmp}/gh-pages-XXXXXX")"
 trap 'rm -rf "$CLONE"' EXIT
@@ -68,12 +64,10 @@ git_clone() {
 
 published="false"
 for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
-    printf '==> Publishing %s to gh-pages (attempt %d of %d)...\n' "$PUBLISH_PATHS" "$attempt" "$MAX_ATTEMPTS"
+    printf '==> Publishing %s to gh-pages (attempt %d of %d)...\n' "$DOCS_VERSION_PATH" "$attempt" "$MAX_ATTEMPTS"
     git_clone
-    for path in $PUBLISH_PATHS; do
-        mkdir -p "$CLONE/$path"
-        rsync -a --delete "$SNAPSHOT_DIR/$path/" "$CLONE/$path/"
-    done
+    mkdir -p "$CLONE/$DOCS_VERSION_PATH"
+    rsync -a --delete "$SNAPSHOT_DIR/$DOCS_VERSION_PATH/" "$CLONE/$DOCS_VERSION_PATH/"
     # A tag whose report failed the release check is marked <version>.withheld: a report published earlier is taken down.
     for marker in "$REPORTS_DIR"/*.withheld; do
         [[ -f $marker ]] || continue
@@ -92,7 +86,7 @@ for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
         published="true"
         break
     fi
-    git -C "$CLONE" commit -q -m "Update documentation for $PUBLISH_PATHS"
+    git -C "$CLONE" commit -q -m "Update documentation for $DOCS_VERSION_PATH"
     if git -C "$CLONE" push -q origin gh-pages; then
         published="true"
         break

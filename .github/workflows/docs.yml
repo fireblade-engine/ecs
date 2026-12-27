@@ -6,23 +6,16 @@ on:
     tags: [ '*.*.*', 'v*.*.*' ]
   pull_request:
     branches: [ main ]
-    types: [ opened, synchronize, reopened, labeled ]
   workflow_dispatch:
-    inputs:
-      backfill_tags:
-        description: 'Backfill historical tag documentation'
-        required: false
-        type: boolean
-        default: false
 
-# Pull requests are grouped per ref (an unrelated label event gets its own group) and cancel older runs. Every tag has its
+# Pull requests are grouped per ref and cancel older runs. Every tag has its
 # own group and every manual run gets one per run, so neither is cancelled or replaced by another run. Main pushes share one
 # group where a newer pending run may replace an older pending one (the newest main wins). Nothing is cancelled mid-publish,
 # and publishing itself is safe against overlapping runs (Scripts/publish-gh-pages.sh).
 concurrency:
   group: >-
     ${{ github.event_name == 'pull_request'
-    && format('{0}-{1}{2}', github.workflow, github.ref, (github.event.action == 'labeled' && github.event.label.name != 'run-docs') && format('-{0}', github.run_id) || '')
+    && format('{0}-{1}', github.workflow, github.ref)
     || (github.ref_type == 'tag' && format('{0}-tag-{1}', github.workflow, github.ref)
     || (github.event_name == 'workflow_dispatch' && format('{0}-dispatch-{1}', github.workflow, github.run_id) || format('{0}-main', github.workflow))) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -35,18 +28,26 @@ permissions:
 jobs:
   build-docs:
     name: Build Documentation
-    if: github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'run-docs') || (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'run-docs'))
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    # The image tag pins the exact toolchain; Renovate proposes patch updates.
+    container: swift:6.3.3-noble
     timeout-minutes: 30
     outputs:
       docs_version_path: ${{ steps.version.outputs.docs_version_path }}
       report_published: ${{ steps.report.outputs.report_published }}
       report_failed: ${{ steps.report.outputs.report_failed }}
     steps:
+      - name: Install System Packages
+        run: apt-get update -q && apt-get install -yq --no-install-recommends jq make python3 rsync
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # The checkout belongs to another user than the one in the container; without this, git refuses to work in it.
+      - name: Trust Checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Determine Version Path
         id: version
@@ -80,10 +81,6 @@ jobs:
             echo "report_published=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Backfill Historical Tags
-        if: github.event.inputs.backfill_tags == 'true'
-        run: make docs-backfill-tags
-
       - name: Build Documentation
         env:
           VERSION_PATH: ${{ env.DOCS_VERSION_PATH }}
@@ -98,22 +95,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           REMOTE_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-          BACKFILL: ${{ github.event.inputs.backfill_tags }}
-        run: |
-          # Publish only the version directories this run built; the shared root files are regenerated from the fresh clone.
-          PUBLISH_PATHS="$DOCS_VERSION_PATH"
-          if [ "$BACKFILL" = "true" ]; then
-            PUBLISH_PATHS="$PUBLISH_PATHS $(find .build/documentation -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+' | tr '\n' ' ')"
-          fi
-          export PUBLISH_PATHS
-          ./Scripts/publish-gh-pages.sh
-
-      - name: Upload preview artifact
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: documentation-preview
-          path: .build/documentation
+        run: ./Scripts/publish-gh-pages.sh
 
   # Deploys whatever gh-pages holds at this moment, not what this run built, so a replaced pending deploy is harmless and
   # a deploy can never bring back older content than another run already published.

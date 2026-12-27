@@ -119,8 +119,6 @@ if out=$("$stage" 2.0.0 "$staging" drifted 2>&1); then fail 'drift must make sta
 [[ $out == *"::error"* ]] || fail "drift must emit an error annotation (got: $out)"
 [[ ! -e $staging/2.0.0.html ]] || fail 'drift must not leave a staged report (a stale one is removed)'
 [[ -e $staging/2.0.0.withheld ]] || fail 'drift must leave a withheld marker for the publisher'
-if out=$(STAGE_ANNOTATION=warning "$stage" 2.0.0 "$staging" drifted 2>&1); then fail 'drift must fail with a warning annotation too'; fi
-[[ $out == *"::warning"* && $out != *"::error"* ]] || fail "backfills downgrade the annotation (got: $out)"
 "$stage" 2.0.0 "$staging" good > /dev/null || fail 'a later verified stage must succeed'
 [[ ! -e $staging/2.0.0.withheld && -f $staging/2.0.0.html ]] || fail 'a verified stage clears the withheld marker'
 printf 'check-release-report tests passed\n'

@@ -87,7 +87,7 @@ publish_with_report 2.0.0
 [[ $(show benchmarks/index.html) == "report 2.0.0" ]] || fail 'benchmarks/index.html must be the only report'
 [[ -f $root/outR-2.0.0/benchmarks/2.0.0/index.html ]] || fail 'the Pages tree must contain the report'
 
-publish_with_report 1.9.0   # a backfill of an older tag must not regress the landing page
+publish_with_report 1.9.0   # a tag older than the newest one must not regress the landing page
 [[ $(show benchmarks/index.html) == "report 2.0.0" ]] || fail 'an older version must not replace the newest report'
 [[ $(show benchmarks/1.9.0/index.html) == "report 1.9.0" && $(show benchmarks/2.0.0/index.html) == "report 2.0.0" ]] || fail 'reports of other versions must stay'
 

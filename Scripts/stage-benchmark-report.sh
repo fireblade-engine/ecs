@@ -4,7 +4,7 @@
 # On success the report page is written to <staging-dir>/<tag>.html; no label or no report stages nothing and succeeds.
 # A report that names the tag but fails a check stages nothing, prints a GitHub ::error annotation and exits 1, so the
 # caller can publish the documentation anyway and fail afterwards; it leaves <staging-dir>/<tag>.withheld so that publishing
-# also takes down a report of that tag published earlier. STAGE_ANNOTATION=warning downgrades the annotation (backfills).
+# also takes down a report of that tag published earlier.
 # Usage: Scripts/stage-benchmark-report.sh <tag> <staging-dir> [<candidate-ref>]   (default candidate: the tag)
 set -euo pipefail
 
@@ -27,7 +27,7 @@ case $status in
     *)
         mkdir -p "$staging"
         : > "$staging/$tag.withheld"
-        printf '::%s title=Benchmark report not published::The report that names %s failed the release check; the documentation is published without it.\n' "${STAGE_ANNOTATION:-error}" "$tag" >&2
+        printf '::error title=Benchmark report not published::The report that names %s failed the release check; the documentation is published without it.\n' "$tag" >&2
         exit 1
         ;;
 esac

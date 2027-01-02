@@ -287,15 +287,6 @@ struct ReportModel {
             let detail = groups.map { "\($0.label): \(String(files[$0.fileIndices[0]].suite.configurationHash.prefix(12)))" }.joined(separator: "; ")
             warnings.append("Configuration hashes differ across refs (\(detail)); the runs did not use the same suite configuration, so differences may not reflect the refs alone.")
         }
-        let releases = Set(files.map { file in
-            file.packages.filter { ResultSchema.requiredPackages.contains($0.identity) }
-                .sorted { $0.identity < $1.identity }
-                .map { "\($0.identity) \($0.version ?? $0.revision)" }
-                .joined(separator: ", ")
-        })
-        if releases.count > 1 {
-            warnings.append("Results were measured with different package releases (\(releases.sorted().joined(separator: "; "))), so differences may not reflect the refs alone.")
-        }
         let counts = groups.map { $0.fileIndices.count }
         if Set(counts).count > 1 {
             let detail = groups.map { "\($0.label): \($0.fileIndices.count)" }.joined(separator: "; ")

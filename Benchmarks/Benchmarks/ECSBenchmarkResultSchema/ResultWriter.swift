@@ -53,9 +53,9 @@ public enum ResultWriter {
         try ResultValidator.requireDate("run finish", request.finishedAt)
 
         let packages = try readPins(request.packageResolvedPath)
-        try ResultValidator.checkPins(packages)
-        let benchmarkPin = packages.first { $0.identity == "benchmark" }
-        let unrecordedReason = ResultSchema.optionalMetricReason(benchmarkVersion: benchmarkPin?.version ?? benchmarkPin?.revision ?? "unknown")
+        _ = try ResultValidator.pin(.histogram, in: packages)
+        let benchmarkPin = try ResultValidator.pin(.benchmark, in: packages)
+        let unrecordedReason = ResultSchema.optionalMetricReason(benchmarkVersion: benchmarkPin.version ?? benchmarkPin.revision)
 
         let baselineData = try readFile(request.baselinePath, "native baseline")
         let envelope: NativeBaselineEnvelope

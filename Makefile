@@ -173,9 +173,11 @@ test-benchmarks:
 	cd Benchmarks && swift test $(SWIFT_FLAGS)
 
 # One real measurement of the committed HEAD through the runner, so a new Benchmark release has to write a baseline the
-# result tool can read and validate. The numbers are discarded.
+# result tool can read and validate, with no metric missing (this benchmark is far too fast to lose throughput).
+# The result stays in a new temporary directory.
 test-benchmark-smoke:
-	$(MAKE) benchmark-compare REFS=HEAD REPLICATES=1 BENCHMARK_FILTER='^entity\.create\.empty \[archetype\] / 16$$'
+	out=$$(mktemp -d) && ./Scripts/benchmark-run-refs.sh --refs HEAD --replicates 1 --filter '^entity\.create\.empty \[archetype\] / 16$$' --out "$$out" \
+		&& jq -e 'all(.benchmarks[]; .unrecordedMetrics == null)' "$$out"/*.json > /dev/null
 
 test-benchmark-scripts:
 	./Tests/benchmark-snapshot-tests.sh

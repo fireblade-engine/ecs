@@ -85,7 +85,9 @@ public enum ResultValidator {
         try ResultWriter.require("host architecture", file.host.architecture)
         try ResultWriter.require("host CPU model", file.host.cpuModel)
         guard file.host.coreCount > 0, file.host.physicalMemoryBytes > 0 else { throw ResultError("host core count and memory must be positive") }
-        try checkPins(file.packages)
+        for package in RequiredPackage.allCases {
+            _ = try pin(package, in: file.packages)
+        }
 
         let workloadIdentities = file.workloads.map(\.identity)
         guard Set(workloadIdentities).count == workloadIdentities.count else { throw ResultError("duplicate workload identities") }
@@ -140,10 +142,11 @@ public enum ResultValidator {
         }
     }
 
-    static func checkPins(_ packages: [PackagePin]) throws {
-        for identity in ResultSchema.requiredPackages where !packages.contains(where: { $0.identity == identity }) {
-            throw ResultError("Package.resolved does not pin \(identity)")
+    static func pin(_ package: RequiredPackage, in packages: [PackagePin]) throws -> PackagePin {
+        guard let pin = packages.first(where: { $0.identity == package.rawValue }) else {
+            throw ResultError("Package.resolved does not pin \(package.rawValue)")
         }
+        return pin
     }
 
     @discardableResult

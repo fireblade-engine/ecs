@@ -19,9 +19,12 @@ public enum ResultSchema {
     public static func optionalMetricReason(benchmarkVersion: String) -> String {
         "throughput not recorded by Benchmark \(benchmarkVersion): an iteration of about 2 s or longer rounds to 0 operations per second and the package records only throughput above 0"
     }
+}
 
-    /// The packages whose release decides how a baseline is encoded and read. Every result file records their pins.
-    public static let requiredPackages = ["benchmark", "hdrhistogram-swift"]
+/// The packages whose release decides how a baseline is encoded and read. Every result file records their pins.
+public enum RequiredPackage: String, CaseIterable, Sendable {
+    case benchmark
+    case histogram = "hdrhistogram-swift"
 }
 
 public struct PackagePin: Codable, Equatable, Sendable {

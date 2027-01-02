@@ -114,8 +114,9 @@ struct ResultRejectionTests {
         }
     }
 
-    @Test(arguments: ResultSchema.requiredPackages)
-    func validatorRejectsMissingPin(identity: String) throws {
+    @Test(arguments: RequiredPackage.allCases)
+    func validatorRejectsMissingPin(package: RequiredPackage) throws {
+        let identity = package.rawValue
         let data = try mutated { object in
             var packages = object["packages"] as? [[String: Any]] ?? []
             packages.removeAll { $0["identity"] as? String == identity }
@@ -251,6 +252,7 @@ struct ResultRejectionTests {
             let version = try #require(file.packages.first { $0.identity == "benchmark" }?.version)
             let reason = ResultSchema.optionalMetricReason(benchmarkVersion: version)
             #expect(unrecorded == [UnrecordedMetric(metric: BenchmarkMetric.throughput.description, reason: reason)])
+            #expect(unrecorded[0].reason.contains("Benchmark \(version)"))
             // Survives the encode and validate round trip.
             let decoded = try ResultValidator.decode(BenchmarkResultFile.encoder().encode(file))
             #expect(decoded.benchmarks[0].unrecordedMetrics == unrecorded)

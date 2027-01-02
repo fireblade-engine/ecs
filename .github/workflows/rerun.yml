@@ -3,7 +3,7 @@ name: rerun
 # Starts Mac jobs again that GitHub cancelled because no runner was free, at most three times per run.
 # A job that ran and failed is never the reason for a rerun.
 on:
-  workflow_run: { workflows: [macOS, iOS, Benchmarks], types: [completed] }
+  workflow_run: { workflows: [macOS, iOS, Benchmarks, Benchmarks Smoke], types: [completed] }
 permissions: { contents: read }
 jobs:
   rerun:

@@ -1,7 +1,7 @@
 name: Benchmarks Smoke
 
 # Measures one benchmark and validates its result file, so a new Benchmark release has to work with the result tool.
-# A release build of about 10 minutes, so it runs only when the packages, the tool or the runner change.
+# A release build of about 10 minutes, so it runs only when the packages, the suite, the tool or the runner change.
 on:
   pull_request:
     branches: [ main, master ]

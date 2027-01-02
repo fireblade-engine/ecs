@@ -53,7 +53,6 @@ public enum ResultWriter {
         try ResultValidator.requireDate("run finish", request.finishedAt)
 
         let packages = try readPins(request.packageResolvedPath)
-        _ = try ResultValidator.pin(.histogram, in: packages)
         let benchmarkPin = try ResultValidator.pin(.benchmark, in: packages)
         let unrecordedReason = ResultSchema.optionalMetricReason(benchmarkVersion: benchmarkPin.version ?? benchmarkPin.revision)
 

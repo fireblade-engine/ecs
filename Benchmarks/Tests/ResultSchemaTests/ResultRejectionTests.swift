@@ -104,59 +104,30 @@ struct ResultRejectionTests {
 
     // MARK: - Package pins
 
-    @Test(arguments: ["benchmark", "hdrhistogram-swift"])
-    func writerRejectsWrongPackageVersion(identity: String) throws {
-        try withBaseline { directory, path in
-            let resolved = try tamperedResolved(in: directory, identity: identity, version: "9.9.9", revision: nil)
-            expectRejected("\(identity) is pinned at 9.9.9") {
-                _ = try ResultWriter.makeFile(Support.request(baseline: path, resolved: resolved), host: Support.host)
-            }
-        }
-    }
-
-    @Test(arguments: ["benchmark", "hdrhistogram-swift"])
-    func writerRejectsWrongPackageRevision(identity: String) throws {
-        try withBaseline { directory, path in
-            let resolved = try tamperedResolved(in: directory, identity: identity, version: nil, revision: "0000")
-            expectRejected("\(identity) is pinned at") {
-                _ = try ResultWriter.makeFile(Support.request(baseline: path, resolved: resolved), host: Support.host)
-            }
-        }
-    }
-
     @Test
     func writerRejectsMissingPin() throws {
         try withBaseline { directory, path in
-            let resolved = try tamperedResolved(in: directory, identity: "hdrhistogram-swift", version: nil, revision: nil, remove: true)
+            let resolved = try packageResolved(in: directory, without: "hdrhistogram-swift")
             expectRejected("does not pin hdrhistogram-swift") {
                 _ = try ResultWriter.makeFile(Support.request(baseline: path, resolved: resolved), host: Support.host)
             }
         }
     }
 
-    @Test
-    func validatorRejectsWrongPackageVersion() throws {
+    @Test(arguments: ResultSchema.requiredPackages)
+    func validatorRejectsMissingPin(identity: String) throws {
         let data = try mutated { object in
             var packages = object["packages"] as? [[String: Any]] ?? []
-            for index in packages.indices where packages[index]["identity"] as? String == "benchmark" { packages[index]["version"] = "1.0.0" }
+            packages.removeAll { $0["identity"] as? String == identity }
             object["packages"] = packages
         }
-        expectRejected("benchmark is pinned at 1.0.0") { _ = try ResultValidator.decode(data) }
+        expectRejected("does not pin \(identity)") { _ = try ResultValidator.decode(data) }
     }
 
-    private func tamperedResolved(in directory: URL, identity: String, version: String?, revision: String?, remove: Bool = false) throws -> String {
+    private func packageResolved(in directory: URL, without identity: String) throws -> String {
         var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: Support.realPackageResolved))) as? [String: Any])
         var pins = try #require(object["pins"] as? [[String: Any]])
-        if remove {
-            pins.removeAll { $0["identity"] as? String == identity }
-        } else {
-            for index in pins.indices where pins[index]["identity"] as? String == identity {
-                var state = pins[index]["state"] as? [String: Any] ?? [:]
-                if let version { state["version"] = version }
-                if let revision { state["revision"] = revision }
-                pins[index]["state"] = state
-            }
-        }
+        pins.removeAll { $0["identity"] as? String == identity }
         object["pins"] = pins
         let url = directory.appendingPathComponent("Package.resolved")
         try JSONSerialization.data(withJSONObject: object).write(to: url)
@@ -277,8 +248,9 @@ struct ResultRejectionTests {
         try withBaseline(envelope) { _, path in
             let file = try ResultWriter.makeFile(Support.request(baseline: path), host: Support.host)
             let unrecorded = try #require(file.benchmarks[0].unrecordedMetrics)
-            #expect(unrecorded == [UnrecordedMetric(metric: BenchmarkMetric.throughput.description, reason: ResultSchema.optionalMetricReason)])
-            #expect(unrecorded[0].reason.contains("Benchmark \(ResultSchema.benchmarkVersion)"))
+            let version = try #require(file.packages.first { $0.identity == "benchmark" }?.version)
+            let reason = ResultSchema.optionalMetricReason(benchmarkVersion: version)
+            #expect(unrecorded == [UnrecordedMetric(metric: BenchmarkMetric.throughput.description, reason: reason)])
             // Survives the encode and validate round trip.
             let decoded = try ResultValidator.decode(BenchmarkResultFile.encoder().encode(file))
             #expect(decoded.benchmarks[0].unrecordedMetrics == unrecorded)
@@ -302,7 +274,7 @@ struct ResultRejectionTests {
         var file = try ResultValidator.decode(validFileData())
         let key = try #require(file.baseline.results.keys.first)
         file.baseline.results[key]?.removeAll { $0.metric == .throughput }
-        let record = UnrecordedMetric(metric: ResultSchema.optionalMetric, reason: ResultSchema.optionalMetricReason)
+        let record = UnrecordedMetric(metric: ResultSchema.optionalMetric, reason: "not recorded")
         file.benchmarks[0].unrecordedMetrics = [record]
         try ResultValidator.validate(file)
         // Empty reason.

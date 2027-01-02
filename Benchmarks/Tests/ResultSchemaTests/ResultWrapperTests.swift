@@ -65,7 +65,7 @@ struct ResultWrapperTests {
             #expect(match.revision == state["revision"] as? String)
             #expect(match.version == state["version"] as? String)
         }
-        for required in ResultSchema.requiredPins { #expect(file.packages.contains(required)) }
+        for identity in ResultSchema.requiredPackages { #expect(file.packages.contains { $0.identity == identity }) }
     }
 
     @Test

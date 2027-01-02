@@ -1,6 +1,6 @@
 name: Benchmarks
 
-# Builds the separate Benchmarks package and runs its tests; it never measures anything. The other workflows do not
+# Builds the separate Benchmarks package, runs its tests and one throwaway measurement through the result tool. The other workflows do not
 # build that package. Runs only on macOS: SwiftPM checks minimum macOS versions of dependencies only there.
 # PRs only, to save macOS runner time: main requires branches to be up to date, so a merge adds nothing untested.
 on:
@@ -13,6 +13,7 @@ on:
       - 'Package.swift'
       - 'Package.resolved'
       - 'Makefile'
+      - 'Scripts/benchmark-*.sh'
       - '.github/workflows/ci-benchmarks.yml'
   workflow_dispatch:
 
@@ -37,3 +38,6 @@ jobs:
 
       - name: Build and Test Benchmarks
         run: make test-benchmarks
+
+      - name: Measure One Benchmark and Validate Its Result
+        run: make test-benchmark-smoke

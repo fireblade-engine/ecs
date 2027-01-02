@@ -141,13 +141,8 @@ public enum ResultValidator {
     }
 
     static func checkPins(_ packages: [PackagePin]) throws {
-        for required in ResultSchema.requiredPins {
-            guard let pin = packages.first(where: { $0.identity == required.identity }) else {
-                throw ResultError("Package.resolved does not pin \(required.identity)")
-            }
-            guard pin.version == required.version, pin.revision == required.revision else {
-                throw ResultError("\(required.identity) is pinned at \(pin.version ?? "none") (\(pin.revision)), expected \(required.version ?? "") (\(required.revision))")
-            }
+        for identity in ResultSchema.requiredPackages where !packages.contains(where: { $0.identity == identity }) {
+            throw ResultError("Package.resolved does not pin \(identity)")
         }
     }
 

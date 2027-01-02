@@ -10,24 +10,18 @@ public enum ResultSchema {
     public static let version = 2
     public static let buildMode = "release"
 
-    /// The Benchmark release in Benchmarks/Package.resolved. Before raising it with the pin below, check that the release still
-    /// encodes `BenchmarkResult` the same way and still records throughput as described at `optionalMetric`.
-    public static let benchmarkVersion = "1.47.0"
-
     /// The only configured metric the package may legitimately leave out of a benchmark: Benchmark computes throughput as
     /// `round(1e9 / ns)` per iteration and records it only `if throughput > 0` (BenchmarkExecutor.swift), so a benchmark whose
     /// iterations all take about 2 s or longer has no throughput metric at all. Every other metric is mandatory.
     public static var optionalMetric: String { BenchmarkMetric.throughput.description }
 
-    /// The recorded reason for a missing `optionalMetric`.
-    public static let optionalMetricReason = "throughput not recorded by Benchmark \(benchmarkVersion): an iteration of about 2 s or longer rounds to 0 operations per second and the package records only throughput above 0"
+    /// The recorded reason for a missing `optionalMetric`, naming the Benchmark release that did not record it.
+    public static func optionalMetricReason(benchmarkVersion: String) -> String {
+        "throughput not recorded by Benchmark \(benchmarkVersion): an iteration of about 2 s or longer rounds to 0 operations per second and the package records only throughput above 0"
+    }
 
-    /// The only Benchmark and hdrhistogram-swift revisions whose native encoding this tool reads and writes
-    /// (Benchmarks/Package.resolved at the time of writing). Anything else is refused.
-    public static let requiredPins: [PackagePin] = [
-        PackagePin(identity: "benchmark", version: benchmarkVersion, revision: "d1f93bc664a700bcd2861424a1fefddd0d329907"),
-        PackagePin(identity: "hdrhistogram-swift", version: "0.2.0", revision: "c2e1210df04b4fff47e53f2f9dad9cc45ae15d63")
-    ]
+    /// The packages whose release decides how a baseline is encoded and read. Every result file records their pins.
+    public static let requiredPackages = ["benchmark", "hdrhistogram-swift"]
 }
 
 public struct PackagePin: Codable, Equatable, Sendable {

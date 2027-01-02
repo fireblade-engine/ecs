@@ -14,7 +14,7 @@ DOCS_VERSION_PATH ?= main
 # The full base path for hosting
 HOSTING_BASE_PATH ?= $(REPO_NAME)/$(DOCS_VERSION_PATH)
 
-.PHONY: setup lint lint-fix test test-coverage testReadme build-debug build-release docs docs-preview docs-generate docs-generate-all docs-coverage docs-check-coverage docs-check-links preview-analysis-docs generate-docs-githubpages pre-commit clean benchmark benchmark-compare benchmark-report test-benchmarks test-benchmark-scripts release-check check-release-report
+.PHONY: setup lint lint-fix test test-coverage testReadme build-debug build-release docs docs-preview docs-generate docs-generate-all docs-coverage docs-check-coverage docs-check-links preview-analysis-docs generate-docs-githubpages pre-commit clean benchmark benchmark-compare benchmark-report test-benchmarks test-benchmark-smoke test-benchmark-scripts release-check check-release-report
 
 # --- Setup ---
 
@@ -171,6 +171,13 @@ check-release-report:
 
 test-benchmarks:
 	cd Benchmarks && swift test $(SWIFT_FLAGS)
+
+# One real measurement of the committed HEAD through the runner, so a new Benchmark release has to write a baseline the
+# result tool can read and validate, with no metric missing (this benchmark is far too fast to lose throughput).
+# The result stays in a new temporary directory.
+test-benchmark-smoke:
+	out=$$(mktemp -d) && ./Scripts/benchmark-run-refs.sh --refs HEAD --replicates 1 --filter '^entity\.create\.empty \[archetype\] / 16$$' --out "$$out" \
+		&& jq -e 'all(.benchmarks[]; .unrecordedMetrics == null)' "$$out"/*.json > /dev/null
 
 test-benchmark-scripts:
 	./Tests/benchmark-snapshot-tests.sh

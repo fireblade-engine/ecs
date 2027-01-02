@@ -53,14 +53,15 @@ public enum ResultWriter {
         try ResultValidator.requireDate("run finish", request.finishedAt)
 
         let packages = try readPins(request.packageResolvedPath)
-        try ResultValidator.checkPins(packages)
+        let benchmarkPin = try ResultValidator.pin(.benchmark, in: packages)
+        let unrecordedReason = ResultSchema.optionalMetricReason(benchmarkVersion: benchmarkPin.version ?? benchmarkPin.revision)
 
         let baselineData = try readFile(request.baselinePath, "native baseline")
         let envelope: NativeBaselineEnvelope
         do {
             envelope = try JSONDecoder().decode(NativeBaselineEnvelope.self, from: baselineData)
         } catch {
-            throw ResultError("native baseline \(request.baselinePath) does not decode with the pinned Benchmark types: \(error)")
+            throw ResultError("native baseline \(request.baselinePath) does not decode with the resolved Benchmark types: \(error)")
         }
 
         var benchmarks: [ResultBenchmark] = []
@@ -81,7 +82,7 @@ public enum ResultWriter {
             guard missing.allSatisfy({ $0 == ResultSchema.optionalMetric }) else {
                 throw ResultError("benchmark '\(identifier.name)' has metrics \(metrics.sorted()), expected \(expected.sorted()); only \(ResultSchema.optionalMetric) may be missing")
             }
-            let unrecorded = missing.map { UnrecordedMetric(metric: $0, reason: ResultSchema.optionalMetricReason) }
+            let unrecorded = missing.map { UnrecordedMetric(metric: $0, reason: unrecordedReason) }
             benchmarks.append(ResultBenchmark(
                 name: identifier.name, identity: parsed.identity, backend: parsed.backend, scale: parsed.scale,
                 unrecordedMetrics: unrecorded.isEmpty ? nil : unrecorded

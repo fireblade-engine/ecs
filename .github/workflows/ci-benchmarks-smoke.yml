@@ -1,0 +1,36 @@
+name: Benchmarks Smoke
+
+# Measures one benchmark and validates its result file, so a new Benchmark release has to work with the result tool.
+# A release build of about 10 minutes, so it runs only when the packages, the suite, the tool or the runner change.
+on:
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'Benchmarks/Package.swift'
+      - 'Benchmarks/Package.resolved'
+      - 'Benchmarks/Benchmarks/ECSBenchmarkResultSchema/**'
+      - 'Benchmarks/Benchmarks/ECSBenchmarkResults/**'
+      - 'Benchmarks/Benchmarks/ECSCompatSuite/**'
+      - 'Benchmarks/Benchmarks/ECSCompatBenchmark/**'
+      - 'Scripts/benchmark-*.sh'
+      - 'Makefile'
+      - '.github/workflows/ci-benchmarks-smoke.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Benchmarks (measure and validate)
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Measure One Benchmark and Validate Its Result
+        run: make test-benchmark-smoke

@@ -1,7 +1,7 @@
 name: Benchmarks
 
-# Builds the separate Benchmarks package and runs its tests; it never measures anything. The other workflows do not
-# build that package. Runs only on macOS: SwiftPM checks minimum macOS versions of dependencies only there.
+# Builds the separate Benchmarks package and runs its tests. No workflow other than this one and ci-benchmarks-smoke.yml
+# (which measures) builds that package. Runs only on macOS: SwiftPM checks minimum macOS versions of dependencies only there.
 # PRs only, to save macOS runner time: main requires branches to be up to date, so a merge adds nothing untested.
 on:
   pull_request:

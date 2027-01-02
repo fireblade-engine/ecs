@@ -138,6 +138,7 @@ Running unattended on macOS: wrap the run in `caffeinate -s` (see above; it prev
 | `make benchmark-compare REFS=a,b,c [BENCHMARK_FILTER=...] [REPLICATES=k] [SEED=n] [ALLOW_STALE_REFS=1]` | Measure refs and save one validated result file per ref and replicate |
 | `make benchmark-report RESULTS="a.json b.json" [REPORT_DIR=...] [REPORT_BASELINE=...] [REPORT_TITLE=...] [REPORT_OVERWRITE=1]` | Render `BenchmarkReport.html` from saved results |
 | `make test-benchmarks` | Swift tests of this package |
+| `make test-benchmark-smoke` | Measure one benchmark of the committed `HEAD` and validate its result file |
 | `make check-release-report RELEASE_VERSION=<v> [RELEASE_TO=<ref>]` | Strict pre-tag check: the committed report and manifest agree, have a ref labelled `<v>`, and its measured code equals `RELEASE_TO` (default `HEAD`) |
 | `make release-check RELEASE_FROM=<ref> [RELEASE_TO=<ref>]` | Fail if `Sources` (without DocC catalogs), `Package.swift` or `Package.resolved` differ between the measured ref and the candidate |
 | `make test-benchmark-scripts` | Shell tests of the runner, snapshot, release check and documentation publish scripts |

@@ -267,14 +267,14 @@ struct ReportTests {
     func unrecordedThroughputIsNotAvailableWithTheStatedReason() throws {
         var baseline = ReportFixtures.classRef()
         let index = try #require(baseline.benchmarks.firstIndex { $0.identity == ReportFixtures.w1 && $0.scale == 64 })
-        baseline.benchmarks[index].unrecordedMetrics = [UnrecordedMetric(metric: ResultSchema.optionalMetric, reason: ResultSchema.optionalMetricReason)]
+        baseline.benchmarks[index].unrecordedMetrics = [UnrecordedMetric(metric: ResultSchema.optionalMetric, reason: ResultSchema.optionalMetricReason(benchmarkVersion: "1.0.0"))]
         try ResultValidator.validate(baseline)
         let files = try renderFiles([baseline, ReportFixtures.valueRef()])
         let page = try #require(files[ReportFixtures.w1])
         let throughput = try table(page, section: "<h4>Throughput", heading: "<h5>Throughput (# / s): Entity counts up to 1,024")
         let row = try body(throughput, "64")
         #expect(row[1] == "n/a" && row[2] == "n/a" && row[3] == "n/a")
-        #expect(page.contains(#"title="not recorded: \#(ResultSchema.optionalMetricReason)">n/a</td>"#))
+        #expect(page.contains(#"title="not recorded: \#(ResultSchema.optionalMetricReason(benchmarkVersion: "1.0.0"))">n/a</td>"#))
         // Wall clock of the same cell is untouched.
         let time = try table(page, heading: "<h4>Time (wall clock): Entity counts up to 1,024")
         #expect(try body(time, "64")[1] != "n/a")
